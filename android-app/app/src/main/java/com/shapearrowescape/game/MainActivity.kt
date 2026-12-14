@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
                             runCatching {
                                 authRepo.signInWithGoogleOneTap(
                                     context = this@MainActivity,
-                                    webClientId = "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com"
+                                    webClientId = "973018672905-4l65hc8mn78n1thbtfgliv8iad4j2spa.apps.googleusercontent.com"
                                 )
                             }
                         }
