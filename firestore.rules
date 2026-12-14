@@ -1,0 +1,215 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTier(tier) {
+      return tier is string && tier in ['easy', 'hard', 'master', 'ascension'];
+    }
+
+    function isValidAuthProvider(provider) {
+      return provider is string && provider in ['anonymous', 'google', 'password'];
+    }
+
+    function isValidLeaderboardEntry(data, uid) {
+      return data.keys().hasAll([
+        'userId', 'nickname', 'isPublic', 'score', 'weeklyScore', 'weekKey',
+        'highestLevel', 'flawlessCount', 'accuracyAvg', 'ascensionRank',
+        'tier', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'nickname', 'isPublic', 'score', 'weeklyScore', 'weekKey',
+        'highestLevel', 'flawlessCount', 'accuracyAvg', 'ascensionRank',
+        'tier', 'createdAt', 'updatedAt'
+      ])
+      && data.userId == request.auth.uid
+      && data.userId == uid
+      && isValidId(data.userId)
+      && data.nickname is string && data.nickname.size() >= 2 && data.nickname.size() <= 32
+      && data.isPublic is bool && data.isPublic == true
+      && data.score is int && data.score >= 0 && data.score <= 100000000
+      && data.weeklyScore is int && data.weeklyScore >= 0 && data.weeklyScore <= 100000000
+      && data.weekKey is string && data.weekKey.size() >= 4 && data.weekKey.size() <= 16
+      && data.highestLevel is int && data.highestLevel >= 1 && data.highestLevel <= 5000
+      && data.flawlessCount is int && data.flawlessCount >= 0 && data.flawlessCount <= 5000
+      && data.accuracyAvg is number && data.accuracyAvg >= 0 && data.accuracyAvg <= 100
+      && data.ascensionRank is int && data.ascensionRank >= 0 && data.ascensionRank <= 5000
+      && isValidTier(data.tier)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll([
+        'userId', 'nickname', 'authProvider', 'highestLevel', 'unlockedTier',
+        'totalScore', 'weeklyScore', 'weekKey', 'flawlessCount', 'totalMoves',
+        'correctMoves', 'ascensionRank', 'adFree', 'hintCredits',
+        'interstitialCounter', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'nickname', 'authProvider', 'highestLevel', 'unlockedTier',
+        'totalScore', 'weeklyScore', 'weekKey', 'flawlessCount', 'totalMoves',
+        'correctMoves', 'ascensionRank', 'adFree', 'hintCredits',
+        'interstitialCounter', 'createdAt', 'updatedAt'
+      ])
+      && data.userId == request.auth.uid
+      && data.userId == uid
+      && isValidId(data.userId)
+      && data.nickname is string && data.nickname.size() >= 2 && data.nickname.size() <= 32
+      && isValidAuthProvider(data.authProvider)
+      && data.highestLevel is int && data.highestLevel >= 1 && data.highestLevel <= 5000
+      && isValidTier(data.unlockedTier)
+      && data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 100000000
+      && data.weeklyScore is int && data.weeklyScore >= 0 && data.weeklyScore <= 100000000
+      && data.weekKey is string && data.weekKey.size() >= 4 && data.weekKey.size() <= 16
+      && data.flawlessCount is int && data.flawlessCount >= 0 && data.flawlessCount <= 5000
+      && data.totalMoves is int && data.totalMoves >= 0 && data.totalMoves <= 10000000
+      && data.correctMoves is int && data.correctMoves >= 0 && data.correctMoves <= data.totalMoves
+      && data.ascensionRank is int && data.ascensionRank >= 0 && data.ascensionRank <= 5000
+      && data.adFree is bool
+      && data.hintCredits is int && data.hintCredits >= 0 && data.hintCredits <= 9999
+      && data.interstitialCounter is int && data.interstitialCounter >= 0 && data.interstitialCounter <= 100
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLevelRecord(data, uid) {
+      return data.keys().hasAll([
+        'userId', 'levelNumber', 'tier', 'flawless', 'bestAccuracy', 'bestMoves', 'completedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'levelNumber', 'tier', 'flawless', 'bestAccuracy', 'bestMoves', 'completedAt'
+      ])
+      && data.userId == request.auth.uid
+      && data.userId == uid
+      && isValidId(data.userId)
+      && data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 5000
+      && isValidTier(data.tier)
+      && data.flawless is bool
+      && data.bestAccuracy is int && data.bestAccuracy >= 0 && data.bestAccuracy <= 100
+      && data.bestMoves is int && data.bestMoves >= 1 && data.bestMoves <= 1000
+      && data.completedAt is timestamp;
+    }
+
+    match /leaderboards/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && (request.auth.uid == userId || (resource != null && resource.data.isPublic == true));
+
+      allow list: if isSignedIn() && resource.data.isPublic == true;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nickname', 'score', 'weeklyScore', 'weekKey', 'highestLevel',
+          'flawlessCount', 'accuracyAvg', 'ascensionRank', 'tier', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId;
+
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nickname', 'authProvider', 'highestLevel', 'unlockedTier',
+            'totalScore', 'weeklyScore', 'weekKey', 'flawlessCount',
+            'totalMoves', 'correctMoves', 'ascensionRank', 'hintCredits',
+            'interstitialCounter', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'adFree', 'hintCredits', 'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      match /levelRecords/{levelId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(levelId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isSignedIn()
+          && request.auth.uid == userId
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(levelId)
+          && request.auth.uid == userId
+          && isValidLevelRecord(incoming(), userId)
+          && incoming().completedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(levelId)
+          && request.auth.uid == userId
+          && isValidLevelRecord(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().levelNumber == existing().levelNumber
+          && incoming().tier == existing().tier
+          && incoming().completedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'flawless', 'bestAccuracy', 'bestMoves', 'completedAt'
+          ]);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public, non-PII player score and progression summary for global and weekly leaderboards.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "weeklyScore": {
+          "type": "integer"
+        },
+        "weekKey": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "highestLevel": {
+          "type": "integer"
+        },
+        "flawlessCount": {
+          "type": "integer"
+        },
+        "accuracyAvg": {
+          "type": "number"
+        },
+        "ascensionRank": {
+          "type": "integer"
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["easy", "hard", "master", "ascension"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "nickname",
+        "isPublic",
+        "score",
+        "weeklyScore",
+        "weekKey",
+        "highestLevel",
+        "flawlessCount",
+        "accuracyAvg",
+        "ascensionRank",
+        "tier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private owner-only player state including unlocked tiers, monetization credits, and progression totals.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["anonymous", "google", "password"]
+        },
+        "highestLevel": {
+          "type": "integer"
+        },
+        "unlockedTier": {
+          "type": "string",
+          "enum": ["easy", "hard", "master", "ascension"]
+        },
+        "totalScore": {
+          "type": "integer"
+        },
+        "weeklyScore": {
+          "type": "integer"
+        },
+        "weekKey": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "flawlessCount": {
+          "type": "integer"
+        },
+        "totalMoves": {
+          "type": "integer"
+        },
+        "correctMoves": {
+          "type": "integer"
+        },
+        "ascensionRank": {
+          "type": "integer"
+        },
+        "adFree": {
+          "type": "boolean"
+        },
+        "hintCredits": {
+          "type": "integer"
+        },
+        "interstitialCounter": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "nickname",
+        "authProvider",
+        "highestLevel",
+        "unlockedTier",
+        "totalScore",
+        "weeklyScore",
+        "weekKey",
+        "flawlessCount",
+        "totalMoves",
+        "correctMoves",
+        "ascensionRank",
+        "adFree",
+        "hintCredits",
+        "interstitialCounter",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelRecord": {
+      "title": "LevelRecord",
+      "description": "Per-level completion record storing best accuracy, flawless flag, and move count.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "levelNumber": {
+          "type": "integer"
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["easy", "hard", "master", "ascension"]
+        },
+        "flawless": {
+          "type": "boolean"
+        },
+        "bestAccuracy": {
+          "type": "integer"
+        },
+        "bestMoves": {
+          "type": "integer"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "levelNumber",
+        "tier",
+        "flawless",
+        "bestAccuracy",
+        "bestMoves",
+        "completedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboards/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public leaderboard entries queried for global and weekly rankings."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profile, progress counters, and monetization state."
+    },
+    "/users/{userId}/levelRecords/{levelId}": {
+      "schema": { "$ref": "#/entities/LevelRecord" },
+      "description": "Completed level records owned by a specific player."
+    }
+  }
+}
